@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今日热榜 - 实时热点聚合平台</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- 统一的 Tailwind 配置 -->
+  <script src="tailwind.config.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gray-50 min-h-screen" style="background-color: #f9fafb;">
+  <style>
+    body.dark {
+      background-color: rgb(26, 32, 44) !important;
+    }
+    .dark .bg-white {
+      background-color: rgb(45, 55, 72) !important;
+    }
+    .dark .border-b {
+      border-bottom: none !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+    }
+    .dark .border-gray-200 {
+      border-color: transparent !important;
+    }
+  </style>
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-50 bg-white shadow-md">
+    <div class="container mx-auto px-4">
+      <div class="flex items-center justify-between py-4">
+        <div class="flex items-center space-x-4">
+          <h1 class="text-2xl font-bold text-primary flex items-center">
+            <i class="fa fa-fire text-danger mr-2"></i>
+            今日热榜
+          </h1>
+          <span class="text-sm text-gray-500 dark:text-gray-400" id="update-time"></span>
+        </div>
+        <div class="flex items-center space-x-4">
+          <button id="refresh-btn" class="flex items-center px-3 py-1.5 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors shadow-sm">
+            <i class="fa fa-refresh mr-1"></i>
+            刷新
+          </button>
+          <div class="relative">
+            <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors border border-gray-200 dark:border-gray-700">
+              <i class="fa fa-moon-o text-gray-600 dark:text-gray-300"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 分类导航 - 移除游戏分类按钮 -->
+  <div class="bg-white border-b border-gray-200 sticky top-16 z-40 min-h-[48px]">
+    <div class="container mx-auto px-4">
+      <div class="flex items-center overflow-x-auto scrollbar-hide py-3 gap-3 h-full">
+        <button class="category-btn active whitespace-nowrap px-3 py-1.5 text-sm font-medium text-white bg-primary rounded-full" data-category="all">
+          全部
+        </button>
+        <button class="category-btn whitespace-nowrap px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full transition-colors" data-category="视频/社区">
+          视频/社区
+        </button>
+        <button class="category-btn whitespace-nowrap px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full transition-colors" data-category="新闻/资讯">
+          新闻/资讯
+        </button>
+        <button class="category-btn whitespace-nowrap px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full transition-colors" data-category="技术/IT">
+          技术/IT
+        </button>
+        <button class="category-btn whitespace-nowrap px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full transition-colors" data-category="微信读书">
+          微信读书
+        </button>
+        <button class="category-btn whitespace-nowrap px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-full transition-colors" data-category="历史上的今天">
+          历史上的今天
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 平台标签页 -->
+  <div class="bg-white border-b border-gray-200">
+    <div class="container mx-auto px-4">
+      <div class="flex items-center overflow-x-auto scrollbar-hide py-2">
+        <div id="platform-tabs" class="flex space-x-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 py-6">
+    <!-- 加载状态 -->
+    <div id="loading-state" class="hidden flex flex-col items-center justify-center py-12">
+      <div class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      <p class="mt-4 text-gray-600 dark:text-gray-300">加载中，请稍候...</p>
+    </div>
+
+    <!-- 错误状态 -->
+    <div id="error-state" class="hidden flex flex-col items-center justify-center py-12">
+      <div class="w-16 h-16 bg-red-100 dark:bg-red-900/40 rounded-full flex items-center justify-center">
+        <i class="fa fa-exclamation-triangle text-2xl text-red-500 dark:text-red-300"></i>
+      </div>
+      <p class="mt-4 text-gray-600 dark:text-gray-300" id="error-message">加载失败，请稍后重试</p>
+      <button id="retry-btn" class="mt-4 px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors">
+        重试
+      </button>
+    </div>
+
+    <!-- 空状态 -->
+    <div id="empty-state" class="hidden flex flex-col items-center justify-center py-12">
+      <div class="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center">
+        <i class="fa fa-inbox text-2xl text-gray-400 dark:text-gray-400"></i>
+      </div>
+      <p class="mt-4 text-gray-500 dark:text-gray-400">暂无数据</p>
+    </div>
+
+    <!-- 分类方块布局 - 优化响应式网格 -->
+    <div id="category-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+      <!-- 分类方块将通过 JavaScript 动态生成 -->
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-white border-t border-gray-200 py-6">
+    <div class="container mx-auto px-4 text-center text-gray-500 dark:text-gray-400 text-sm">
+      <p>数据来源: <a href="https://uapis.cn/docs/api-reference/get-misc-hotboard" class="text-primary hover:underline" target="_blank" rel="nofollow">uapis.cn</a></p>
+      <p class="mt-2">© <span id="current-year">2025</span> 今日热榜 - 实时热点聚合平台</p>
+    </div>
+  </footer>
+
+  <!-- 返回顶部按钮 -->
+  <button id="back-to-top" class="fixed bottom-6 right-6 p-3 bg-primary text-white rounded-full shadow-lg opacity-0 invisible transition-all duration-300 hover:bg-primary/90">
+    <i class="fa fa-arrow-up"></i>
+  </button>
+
+  <script src="app.js"></script>
+</body>
+</html>
